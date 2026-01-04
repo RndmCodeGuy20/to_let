@@ -1,0 +1,85 @@
+name: to_let
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.10.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State management
+  flutter_bloc:
+  bloc:
+  equatable:
+
+  # DI
+  get_it:
+
+  # Persistence
+  drift:
+  drift_flutter:
+  sqlite3_flutter_libs:
+  path_provider:
+  path:
+
+  # Capture
+  camera:
+  image_picker:
+
+  # OCR
+  google_mlkit_text_recognition:
+
+  # Location
+  geolocator:
+  geocoding:
+
+  # Platform actions
+  url_launcher:
+  permission_handler:
+
+  # UI
+  reorderables:
+
+  # Navigation
+  go_router: ^13.0.0
+
+  # Logging
+  logger: ^2.0.2
+
+  # UUID
+  uuid: ^4.5.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  
+  # Code generation
+  build_runner:
+  drift_dev:
+
+  flutter_launcher_icons:
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/illustrations/
+    - assets/icons/
+
+  fonts:
+    - family: Gilroy
+      fonts:
+        - asset: assets/fonts/gilroy/regular.ttf
+          weight: 500
+        - asset: assets/fonts/gilroy/light.ttf
+          weight: 300
+        - asset: assets/fonts/gilroy/medium.ttf
+          weight: 600
+        - asset: assets/fonts/gilroy/bold.ttf
+          weight: 700
+        - asset: assets/fonts/gilroy/heavy.ttf
+          weight: 800
