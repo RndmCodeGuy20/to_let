@@ -299,7 +299,7 @@ class ThemePreviewPage extends StatelessWidget {
           Text(
             _colorToHex(color),
             style: TextStyle(
-              color: textColor.withOpacity(0.7),
+              color: textColor.withValues(alpha: 0.7),
               fontSize: 10,
               fontFamily: 'monospace',
             ),
@@ -333,7 +333,7 @@ class ThemePreviewPage extends StatelessWidget {
           Text(
             _colorToHex(color),
             style: TextStyle(
-              color: color.withOpacity(0.7),
+              color: color.withValues(alpha: 0.7),
               fontSize: 12,
               fontFamily: 'monospace',
             ),
@@ -398,7 +398,7 @@ class ThemePreviewPage extends StatelessWidget {
           Text(
             _colorToHex(bg),
             style: TextStyle(
-              color: fg.withOpacity(0.7),
+              color: fg.withValues(alpha: 0.7),
               fontSize: 9,
               fontFamily: 'monospace',
             ),
@@ -418,7 +418,7 @@ class ThemePreviewPage extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: backgroundColor,
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -441,6 +441,6 @@ class ThemePreviewPage extends StatelessWidget {
   }
 
   String _colorToHex(Color color) {
-    return '#${color.value.toRadixString(16).substring(2).toUpperCase()}';
+    return '#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
   }
 }

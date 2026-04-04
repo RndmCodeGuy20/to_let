@@ -12,7 +12,7 @@ import '../../../core/entities/property.dart';
 import '../utils/status_helpers.dart';
 import 'property_detail/edit_notes_bottom_sheet.dart';
 import 'property_detail/edit_property_bottom_sheet.dart';
-import 'property_detail/financial_details_model.dart';
+import 'property_detail/financial_details_model.dart' as fdm;
 import 'property_detail/financial_details_section.dart';
 import 'property_detail/property_image_carousel.dart';
 import 'property_detail/property_notes_section.dart';
@@ -92,7 +92,7 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
   }
 
   void _openInMaps() async {
-    final address = widget.property.address ?? '';
+    final address = widget.property.resolvedAddress ?? '';
     if (address.isEmpty) return;
 
     final encodedAddress = Uri.encodeComponent(address);
@@ -118,7 +118,7 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
     final tokens = state.tokens;
 
     // For demonstration, fallback to widget.property.ownerPhone if bloc not available
-    final phoneNumber = widget.property.ownerPhone;
+    final phoneNumber = widget.property.owner?.phone;
     final statusColor = widget.statusColor;
     if (phoneNumber == null) return;
 
@@ -151,7 +151,7 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
                 leading: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.1),
+                    color: statusColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -288,7 +288,7 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
                   // Notes button
                   Container(
                     decoration: BoxDecoration(
-                      color: widget.statusColor.withOpacity(0.1),
+                      color: widget.statusColor.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: IconButton(
@@ -301,7 +301,7 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
                   // Edit button
                   Container(
                     decoration: BoxDecoration(
-                      color: widget.statusColor.withOpacity(0.1),
+                      color: widget.statusColor.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: IconButton(
@@ -322,7 +322,9 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
                   children: [
                     // Image carousel
                     PropertyImageCarousel(
-                      primaryImagePath: widget.property.primaryImagePath,
+                      primaryImagePath: widget.property.photoUris.isNotEmpty
+                          ? widget.property.photoUris.first
+                          : null,
                     ),
 
                     // Content
@@ -333,8 +335,7 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
                         children: [
                           // Title
                           Text(
-                            widget.property.title ??
-                                'Property ${widget.property.id}',
+                            widget.property.displayTitle,
                             style: TextStyle(
                               fontFamily: 'gilroy',
                               fontSize: 28,
@@ -346,7 +347,7 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
                           const SizedBox(height: 20),
 
                           // Address with map button
-                          if (widget.property.address != null)
+                          if (widget.property.resolvedAddress != null)
                             _buildAddressSection(),
 
                           const SizedBox(height: 16),
@@ -358,8 +359,21 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
 
                           // Financial details table
                           FinancialDetailsSection(
-                            financialDetails: FinancialDetails.fromJsonString(
-                              widget.property.financialDetails,
+                            financialDetails: fdm.FinancialDetails(
+                              rent: widget.property.financials.rentMonthly
+                                      ?.toDouble() ??
+                                  0,
+                              deposit: widget.property.financials.deposit
+                                      ?.toDouble() ??
+                                  0,
+                              maintenance: widget
+                                      .property.financials.maintenance
+                                      ?.toDouble() ??
+                                  0,
+                              miscellaneous: widget
+                                      .property.financials.miscellaneous
+                                      ?.toDouble() ??
+                                  0,
                             ),
                             statusColor: widget.statusColor,
                           ),
@@ -368,13 +382,13 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
 
                           // Owner info
                           PropertyOwnerSection(
-                            ownerName: widget.property.ownerName,
-                            ownerPhone: widget.property.ownerPhone,
+                            ownerName: widget.property.owner?.name,
+                            ownerPhone: widget.property.owner?.phone,
                             onPhoneTap: _showPhoneOptions,
                           ),
 
-                          if (widget.property.ownerName != null ||
-                              widget.property.ownerPhone != null)
+                          if (widget.property.owner?.name != null ||
+                              widget.property.owner?.phone != null)
                             const SizedBox(height: 24),
 
                           // Status
@@ -411,7 +425,7 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              widget.property.address!,
+              widget.property.resolvedAddress!,
               style: TextStyle(
                 fontFamily: 'gilroy',
                 fontSize: 15,
@@ -425,7 +439,7 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
             icon: Icon(Icons.map_rounded, color: widget.statusColor),
             onPressed: _openInMaps,
             style: IconButton.styleFrom(
-              backgroundColor: widget.statusColor.withOpacity(0.1),
+              backgroundColor: widget.statusColor.withValues(alpha: 0.1),
             ),
           ),
         ],
@@ -492,10 +506,10 @@ class _PropertyDetailViewState extends State<PropertyDetailView> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: widget.statusColor.withOpacity(0.1),
+            color: widget.statusColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: widget.statusColor.withOpacity(0.3),
+              color: widget.statusColor.withValues(alpha: 0.3),
               width: 1.5,
             ),
           ),

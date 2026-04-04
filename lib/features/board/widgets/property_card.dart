@@ -5,14 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:to_let/design_system/material/theme_context.dart';
 import '../../../design_system/app_theme.dart';
 import '../../../core/entities/property.dart';
-import '../../../core/enums/property_status.dart';
+import '../../../core/enums/kanban_status.dart';
 import '../bloc/board_bloc.dart';
 import '../bloc/board_event.dart';
 import '../utils/status_helpers.dart';
 import 'property_detail_view.dart';
-import 'property_detail/financial_details_model.dart';
 
-/// A card representing a single property in the kanban board
 class PropertyCard extends StatefulWidget {
   final Property property;
   final Color color;
@@ -27,6 +25,7 @@ class _PropertyCardState extends State<PropertyCard>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
+  // ignore: unused_field
   bool _isPressed = false;
 
   @override
@@ -90,11 +89,7 @@ class _PropertyCardState extends State<PropertyCard>
   }
 
   Widget _buildCardContent({bool isDragging = false}) {
-    // Get rent from financial details JSON
-    final financialDetails = FinancialDetails.fromJsonString(
-      widget.property.financialDetails,
-    );
-    final rent = financialDetails?.rent ?? widget.property.rent;
+    final rent = widget.property.financials.rentMonthly;
 
     final cardContent = Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -105,8 +100,8 @@ class _PropertyCardState extends State<PropertyCard>
         boxShadow: [
           BoxShadow(
             color: isDragging
-                ? widget.color.withOpacity(0.3)
-                : context.tokens.surface.inverse.withOpacity(0.04),
+                ? widget.color.withValues(alpha: 0.3)
+                : context.tokens.surface.inverse.withValues(alpha: 0.04),
             blurRadius: isDragging ? 20 : 8,
             offset: Offset(0, isDragging ? 8 : 2),
           ),
@@ -121,7 +116,7 @@ class _PropertyCardState extends State<PropertyCard>
               children: [
                 Expanded(
                   child: Text(
-                    widget.property.title ?? 'Property ${widget.property.id}',
+                    widget.property.displayTitle,
                     style: TextStyle(
                       fontFamily: 'gilroy',
                       fontWeight: FontWeight.w600,
@@ -139,7 +134,8 @@ class _PropertyCardState extends State<PropertyCard>
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: DesignSystem.error.shade500.withOpacity(0.1),
+                        color:
+                            DesignSystem.error.shade500.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Icon(
@@ -157,7 +153,7 @@ class _PropertyCardState extends State<PropertyCard>
                 ),
               ],
             ),
-            if (widget.property.address != null) ...[
+            if (widget.property.resolvedAddress != null) ...[
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -169,7 +165,7 @@ class _PropertyCardState extends State<PropertyCard>
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      widget.property.address!,
+                      widget.property.resolvedAddress!,
                       style: TextStyle(
                         fontFamily: 'gilroy',
                         fontSize: 13,
@@ -186,16 +182,14 @@ class _PropertyCardState extends State<PropertyCard>
             if (rent != null && rent > 0) ...[
               const SizedBox(height: 10),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: widget.color.withOpacity(0.1),
+                  color: widget.color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  '₹${rent.toStringAsFixed(0)}/month',
+                  '₹$rent/month',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -204,7 +198,7 @@ class _PropertyCardState extends State<PropertyCard>
                 ),
               ),
             ],
-            if (widget.property.ownerName != null) ...[
+            if (widget.property.owner?.name != null) ...[
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -215,7 +209,7 @@ class _PropertyCardState extends State<PropertyCard>
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    widget.property.ownerName!,
+                    widget.property.owner!.name!,
                     style: TextStyle(
                       fontSize: 13,
                       color: context.tokens.text.secondary,
@@ -230,7 +224,6 @@ class _PropertyCardState extends State<PropertyCard>
       ),
     );
 
-    // Wrap with Hero only if not dragging
     if (isDragging) {
       return cardContent;
     }
@@ -248,16 +241,17 @@ class _PropertyCardState extends State<PropertyCard>
       '/property/${widget.property.id}',
       extra: {
         'builder': (BuildContext ctx) => PropertyDetailView(
-          property: widget.property,
-          statusColor: widget.color,
-          onPropertyUpdated: (updatedProperty) {
-            boardBloc.add(PropertyUpdated(updatedProperty));
-          },
-        ),
+              property: widget.property,
+              statusColor: widget.color,
+              onPropertyUpdated: (updatedProperty) {
+                boardBloc.add(PropertyUpdated(updatedProperty));
+              },
+            ),
       },
     );
   }
 
+  // ignore: unused_element
   void _showPropertyActions(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -266,7 +260,8 @@ class _PropertyCardState extends State<PropertyCard>
         return Container(
           decoration: BoxDecoration(
             color: context.tokens.surface.base,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: SafeArea(
             child: Column(
@@ -287,8 +282,7 @@ class _PropertyCardState extends State<PropertyCard>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.property.title ??
-                            'Property ${widget.property.id}',
+                        widget.property.displayTitle,
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
@@ -297,7 +291,8 @@ class _PropertyCardState extends State<PropertyCard>
                       const SizedBox(height: 4),
                       Text(
                         'ID: ${widget.property.id}',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                        style:
+                            TextStyle(fontSize: 14, color: Colors.grey[600]),
                       ),
                     ],
                   ),
@@ -307,7 +302,7 @@ class _PropertyCardState extends State<PropertyCard>
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: widget.color.withOpacity(0.1),
+                      color: widget.color.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(Icons.arrow_forward, color: widget.color),
@@ -323,10 +318,12 @@ class _PropertyCardState extends State<PropertyCard>
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withOpacity(0.1),
+                      color:
+                          const Color(0xFFEF4444).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.delete, color: Color(0xFFEF4444)),
+                    child:
+                        const Icon(Icons.delete, color: Color(0xFFEF4444)),
                   ),
                   title: const Text(
                     'Delete',
@@ -361,7 +358,7 @@ class _PropertyCardState extends State<PropertyCard>
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
-            children: PropertyStatus.values.map((status) {
+            children: KanbanStatus.values.map((status) {
               if (status == widget.property.status) {
                 return const SizedBox.shrink();
               }
@@ -379,7 +376,8 @@ class _PropertyCardState extends State<PropertyCard>
                   ),
                   margin: const EdgeInsets.only(bottom: 8),
                   decoration: BoxDecoration(
-                    border: Border.all(color: color.withOpacity(0.3)),
+                    border:
+                        Border.all(color: color.withValues(alpha: 0.3)),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -395,7 +393,8 @@ class _PropertyCardState extends State<PropertyCard>
                       const SizedBox(width: 12),
                       Text(
                         getStatusLabel(status),
-                        style: const TextStyle(fontWeight: FontWeight.w500),
+                        style:
+                            const TextStyle(fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
@@ -421,7 +420,8 @@ class _PropertyCardState extends State<PropertyCard>
             'Delete Property',
             style: TextStyle(fontWeight: FontWeight.w600),
           ),
-          content: const Text('Are you sure you want to delete this property?'),
+          content:
+              const Text('Are you sure you want to delete this property?'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),

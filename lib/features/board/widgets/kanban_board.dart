@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../core/enums/property_status.dart';
+import '../../../core/enums/kanban_status.dart';
 import '../bloc/board_state.dart';
 import 'kanban_column.dart';
 
-/// Main board widget displaying all property columns
 class KanbanBoard extends StatelessWidget {
   final BoardState state;
 
@@ -17,11 +16,11 @@ class KanbanBoard extends StatelessWidget {
         left: 16,
         right: 16,
         top: 16,
-        bottom: 16, // Space for floating bottom bar
+        bottom: 16,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: PropertyStatus.values.map((status) {
+        children: KanbanStatus.values.map((status) {
           final properties = state.columns[status] ?? [];
           return KanbanColumn(status: status, properties: properties);
         }).toList(),

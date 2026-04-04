@@ -1,30 +1,17 @@
-import 'dart:async';
-import '../models/property_model.dart';
-import '../enums/property_status.dart';
+import 'package:to_let/core/enums/kanban_status.dart';
+import 'package:to_let/core/models/property_model.dart';
 
-/// Abstract data source for property data operations
+/// Data source interface for property persistence.
+/// Works with [PropertyModel] (not the domain entity).
 abstract class PropertyDataSource {
-  /// Watch all properties with real-time updates
   Stream<List<PropertyModel>> watchAll();
-
-  /// Get a single property by ID
-  Future<PropertyModel?> getById(String id);
-
-  /// Get all properties as a one-time fetch
+  Stream<List<PropertyModel>> watchByStatus(KanbanStatus status);
   Future<List<PropertyModel>> getAll();
-
-  /// Create a new property
-  Future<PropertyModel> create(PropertyModel property);
-
-  /// Update an existing property
-  Future<PropertyModel> update(PropertyModel property);
-
-  /// Update only the status of a property
-  Future<PropertyModel> updateStatus(String id, PropertyStatus status);
-
-  /// Delete a property
+  Future<PropertyModel?> getById(String id);
+  Future<void> create(PropertyModel model);
+  Future<void> update(PropertyModel model);
+  Future<void> updateStatus(String id, KanbanStatus status);
   Future<void> delete(String id);
-
-  /// Clear all properties
   Future<void> clear();
+  Future<void> dispose();
 }

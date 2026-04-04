@@ -1,205 +1,177 @@
 import 'dart:async';
-import '../../datasources/property_data_source.dart';
-import '../../entities/property.dart';
-import '../../enums/property_status.dart';
-import '../../errors/failures.dart';
-import '../../models/property_model.dart';
-import '../../types/result.dart';
-import '../../utils/app_logger.dart';
-import '../property_repository.dart';
+import 'package:to_let/core/datasources/property_data_source.dart';
+import 'package:to_let/core/entities/property.dart';
+import 'package:to_let/core/enums/kanban_status.dart';
+import 'package:to_let/core/errors/failures.dart';
+import 'package:to_let/core/models/property_model.dart';
+import 'package:to_let/core/types/result.dart';
+import 'package:to_let/core/utils/app_logger.dart';
+import 'package:to_let/core/repositories/property_repository.dart';
 
-/// Implementation of PropertyRepository using a data source
 class PropertyRepositoryImpl implements PropertyRepository {
   final PropertyDataSource _dataSource;
 
   PropertyRepositoryImpl({required PropertyDataSource dataSource})
-    : _dataSource = dataSource;
+      : _dataSource = dataSource;
+
+  // ── Streams ───────────────────────────────────────────────────────────────
 
   @override
   Stream<Result<List<Property>>> watchAll() {
     AppLogger.info('[PropertyRepository] watchAll() - Setting up stream');
-
-    return _dataSource.watchAll().transform(
-      StreamTransformer<
-        List<PropertyModel>,
-        Result<List<Property>>
-      >.fromHandlers(
-        handleData: (models, sink) {
-          try {
-            AppLogger.debug(
-              '[PropertyRepository] Stream received ${models.length} models',
-            );
-            final properties = models
-                .map((m) => Property.fromModel(m))
-                .toList();
-            AppLogger.debug(
-              '[PropertyRepository] Converted to ${properties.length} entities',
-            );
-            sink.add(Result.success(properties));
-          } catch (e, st) {
-            AppLogger.error(
-              '[PropertyRepository] Error converting models',
-              e,
-              st,
-            );
-            sink.add(
-              Result.failure(
-                RepositoryFailure('Failed to convert property models: $e', st),
-              ),
-            );
-          }
-        },
-        handleError: (error, stackTrace, sink) {
-          AppLogger.error(
-            '[PropertyRepository] Stream error',
-            error,
-            stackTrace,
-          );
-          sink.add(
-            Result.failure(
-              RepositoryFailure('Stream error: $error', stackTrace),
-            ),
-          );
-        },
-      ),
-    );
+    return _dataSource.watchAll().transform(_modelsToResult());
   }
 
   @override
-  Future<Result<List<Property>>> getAll() async {
-    AppLogger.info('[PropertyRepository] getAll() called');
+  Stream<Result<List<Property>>> watchByStatus(KanbanStatus status) {
+    return _dataSource.watchByStatus(status).transform(_modelsToResult());
+  }
 
+  @override
+  Stream<Result<List<Property>>> watchByBroker(String brokerId) {
+    return _dataSource.watchAll().transform(
+          StreamTransformer<List<PropertyModel>,
+              Result<List<Property>>>.fromHandlers(
+            handleData: (models, sink) {
+              try {
+                final filtered = models
+                    .where((m) => m.brokerId == brokerId)
+                    .map((m) => m.toEntity())
+                    .toList();
+                sink.add(Result.success(filtered));
+              } catch (e, st) {
+                sink.add(Result.failure(
+                    RepositoryFailure('Stream filter error: $e', st)));
+              }
+            },
+            handleError: (error, stackTrace, sink) {
+              sink.add(Result.failure(
+                  RepositoryFailure('Stream error: $error', stackTrace)));
+            },
+          ),
+        );
+  }
+
+  // ── Reads ─────────────────────────────────────────────────────────────────
+
+  @override
+  Future<Result<List<Property>>> getAll() async {
     try {
       final models = await _dataSource.getAll();
-      final properties = models.map((m) => Property.fromModel(m)).toList();
-
-      AppLogger.info(
-        '[PropertyRepository] Retrieved ${properties.length} properties',
-      );
-      return Result.success(properties);
+      return Result.success(models.map((m) => m.toEntity()).toList());
     } catch (e, st) {
       AppLogger.error('[PropertyRepository] getAll() failed', e, st);
       return Result.failure(
-        RepositoryFailure('Failed to get all properties: $e', st),
-      );
+          RepositoryFailure('Failed to get all properties: $e', st));
     }
   }
 
   @override
   Future<Result<Property>> getById(String id) async {
-    AppLogger.info('[PropertyRepository] getById() called for id: $id');
-
     try {
       final model = await _dataSource.getById(id);
-
       if (model == null) {
-        AppLogger.warning('[PropertyRepository] Property not found: $id');
         return Result.failure(RepositoryFailure('Property not found: $id'));
       }
-
-      final property = Property.fromModel(model);
-      AppLogger.info('[PropertyRepository] Found property: $id');
-      return Result.success(property);
+      return Result.success(model.toEntity());
     } catch (e, st) {
       AppLogger.error('[PropertyRepository] getById() failed', e, st);
       return Result.failure(
-        RepositoryFailure('Failed to get property: $e', st),
-      );
+          RepositoryFailure('Failed to get property: $e', st));
     }
   }
 
+  // ── Writes ────────────────────────────────────────────────────────────────
+
   @override
   Future<Result<Property>> create(Property property) async {
-    AppLogger.info('[PropertyRepository] create() called for: ${property.id}');
-
     try {
-      final model = property.toModel();
-      final created = await _dataSource.create(model);
-      final result = Property.fromModel(created);
-
-      AppLogger.info('[PropertyRepository] Property created: ${result.id}');
-      return Result.success(result);
+      final model = PropertyModel.fromEntity(property);
+      await _dataSource.create(model);
+      final created = await _dataSource.getById(property.id);
+      if (created == null) {
+        return Result.failure(
+            RepositoryFailure('Property not found after create: ${property.id}'));
+      }
+      return Result.success(created.toEntity());
     } catch (e, st) {
       AppLogger.error('[PropertyRepository] create() failed', e, st);
       return Result.failure(
-        RepositoryFailure('Failed to create property: $e', st),
-      );
+          RepositoryFailure('Failed to create property: $e', st));
     }
   }
 
   @override
   Future<Result<Property>> update(Property property) async {
-    AppLogger.info('[PropertyRepository] update() called for: ${property.id}');
-
     try {
-      final model = property.toModel();
-      final updated = await _dataSource.update(model);
-      final result = Property.fromModel(updated);
-
-      AppLogger.info('[PropertyRepository] Property updated: ${result.id}');
-      return Result.success(result);
+      final model = PropertyModel.fromEntity(property);
+      await _dataSource.update(model);
+      final updated = await _dataSource.getById(property.id);
+      if (updated == null) {
+        return Result.failure(
+            RepositoryFailure('Property not found after update: ${property.id}'));
+      }
+      return Result.success(updated.toEntity());
     } catch (e, st) {
       AppLogger.error('[PropertyRepository] update() failed', e, st);
       return Result.failure(
-        RepositoryFailure('Failed to update property: $e', st),
-      );
+          RepositoryFailure('Failed to update property: $e', st));
     }
   }
 
   @override
-  Future<Result<Property>> updateStatus(
-    String id,
-    PropertyStatus status,
-  ) async {
-    AppLogger.info(
-      '[PropertyRepository] updateStatus() for: $id -> ${status.name}',
-    );
-
+  Future<Result<void>> updateStatus(String id, KanbanStatus status) async {
     try {
-      final updated = await _dataSource.updateStatus(id, status);
-      final result = Property.fromModel(updated);
-
-      AppLogger.info(
-        '[PropertyRepository] Status updated: $id -> ${status.name}',
-      );
-      return Result.success(result);
+      await _dataSource.updateStatus(id, status);
+      return const Result.success(null);
     } catch (e, st) {
       AppLogger.error('[PropertyRepository] updateStatus() failed', e, st);
       return Result.failure(
-        RepositoryFailure('Failed to update property status: $e', st),
-      );
+          RepositoryFailure('Failed to update status: $e', st));
     }
   }
 
   @override
   Future<Result<void>> delete(String id) async {
-    AppLogger.info('[PropertyRepository] delete() called for: $id');
-
     try {
       await _dataSource.delete(id);
-      AppLogger.info('[PropertyRepository] Property deleted: $id');
       return const Result.success(null);
     } catch (e, st) {
       AppLogger.error('[PropertyRepository] delete() failed', e, st);
       return Result.failure(
-        RepositoryFailure('Failed to delete property: $e', st),
-      );
+          RepositoryFailure('Failed to delete property: $e', st));
     }
   }
 
   @override
   Future<Result<void>> clear() async {
-    AppLogger.info('[PropertyRepository] clear() called');
-
     try {
       await _dataSource.clear();
-      AppLogger.info('[PropertyRepository] All properties cleared');
       return const Result.success(null);
     } catch (e, st) {
       AppLogger.error('[PropertyRepository] clear() failed', e, st);
       return Result.failure(
-        RepositoryFailure('Failed to clear properties: $e', st),
-      );
+          RepositoryFailure('Failed to clear properties: $e', st));
     }
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  StreamTransformer<List<PropertyModel>, Result<List<Property>>>
+      _modelsToResult() {
+    return StreamTransformer.fromHandlers(
+      handleData: (models, sink) {
+        try {
+          sink.add(Result.success(models.map((m) => m.toEntity()).toList()));
+        } catch (e, st) {
+          sink.add(
+              Result.failure(RepositoryFailure('Conversion error: $e', st)));
+        }
+      },
+      handleError: (error, stackTrace, sink) {
+        sink.add(Result.failure(
+            RepositoryFailure('Stream error: $error', stackTrace)));
+      },
+    );
   }
 }

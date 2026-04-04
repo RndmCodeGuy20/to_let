@@ -188,14 +188,14 @@ class _SplashScreenState extends State<SplashScreen>
                                     borderRadius: BorderRadius.circular(32),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: primaryColor.withOpacity(
+                                        color: primaryColor.withValues(alpha: 
                                           0.4 * _fadeAnimation.value,
                                         ),
                                         blurRadius: 40 * _pulseAnimation.value,
                                         spreadRadius: 8 * _pulseAnimation.value,
                                       ),
                                       BoxShadow(
-                                        color: Colors.black.withOpacity(
+                                        color: Colors.black.withValues(alpha: 
                                           isDark ? 0.6 : 0.1,
                                         ),
                                         blurRadius: 20,
@@ -221,7 +221,9 @@ class _SplashScreenState extends State<SplashScreen>
                                                       colors: [
                                                         primaryColor,
                                                         primaryColor.withBlue(
-                                                          (primaryColor.blue +
+                                                          ((primaryColor.b *
+                                                                          255.0)
+                                                                      .round() +
                                                                   50)
                                                               .clamp(0, 255),
                                                         ),
@@ -296,12 +298,12 @@ class _SplashScreenState extends State<SplashScreen>
                                     colors: isDark
                                         ? [
                                             Colors.white,
-                                            primaryColor.withOpacity(0.8),
+                                            primaryColor.withValues(alpha: 0.8),
                                             Colors.white,
                                           ]
                                         : [
                                             Colors.black87,
-                                            primaryColor.withOpacity(0.6),
+                                            primaryColor.withValues(alpha: 0.6),
                                             Colors.black87,
                                           ],
                                     stops: [
@@ -373,6 +375,7 @@ class _SplashScreenState extends State<SplashScreen>
     final random = math.Random(index);
     final size = random.nextDouble() * 4 + 2;
     final duration = random.nextInt(3000) + 2000;
+    // ignore: unused_local_variable
     final delay = random.nextInt(1000);
 
     return TweenAnimationBuilder<double>(
@@ -434,7 +437,7 @@ class _SplashScreenState extends State<SplashScreen>
                       color: color,
                       boxShadow: [
                         BoxShadow(
-                          color: color.withOpacity(0.5),
+                          color: color.withValues(alpha: 0.5),
                           blurRadius: 8 * scale,
                           spreadRadius: 2 * scale,
                         ),

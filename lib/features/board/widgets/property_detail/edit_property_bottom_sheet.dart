@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:to_let/design_system/material/theme_context.dart';
 import '../../../../core/entities/property.dart';
-import 'financial_details_model.dart';
 
 class EditPropertyBottomSheet extends StatefulWidget {
   final Property property;
@@ -36,28 +34,27 @@ class _EditPropertyBottomSheetState extends State<EditPropertyBottomSheet> {
   @override
   void initState() {
     super.initState();
-    final financialDetails =
-        FinancialDetails.fromJsonString(widget.property.financialDetails) ??
-        const FinancialDetails();
+    final financials = widget.property.financials;
 
-    _titleController = TextEditingController(text: widget.property.title ?? '');
+    _titleController = TextEditingController(
+        text: widget.property.neighborhood ?? widget.property.resolvedAddress ?? '');
     _ownerNameController = TextEditingController(
-      text: widget.property.ownerName ?? '',
+      text: widget.property.owner?.name ?? '',
     );
     _ownerPhoneController = TextEditingController(
-      text: widget.property.ownerPhone ?? '',
+      text: widget.property.owner?.phone ?? '',
     );
     _rentController = TextEditingController(
-      text: financialDetails.rent.toStringAsFixed(0),
+      text: (financials.rentMonthly ?? 0).toString(),
     );
     _depositController = TextEditingController(
-      text: financialDetails.deposit.toStringAsFixed(0),
+      text: (financials.deposit ?? 0).toString(),
     );
     _maintenanceController = TextEditingController(
-      text: financialDetails.maintenance.toStringAsFixed(0),
+      text: (financials.maintenance ?? 0).toString(),
     );
     _miscController = TextEditingController(
-      text: financialDetails.miscellaneous.toStringAsFixed(0),
+      text: (financials.miscellaneous ?? 0).toString(),
     );
     _notesController = TextEditingController(text: widget.property.notes ?? '');
   }
@@ -78,22 +75,24 @@ class _EditPropertyBottomSheetState extends State<EditPropertyBottomSheet> {
   void _handleSave() {
     if (!_formKey.currentState!.validate()) return;
 
-    final financialDetails = FinancialDetails(
-      rent: double.tryParse(_rentController.text) ?? 0,
-      deposit: double.tryParse(_depositController.text) ?? 0,
-      maintenance: double.tryParse(_maintenanceController.text) ?? 0,
-      miscellaneous: double.tryParse(_miscController.text) ?? 0,
-    );
+    final ownerPhone = _ownerPhoneController.text.trim();
+    final ownerName = _ownerNameController.text.trim();
 
     final updatedProperty = widget.property.copyWith(
-      title: _titleController.text.isEmpty ? null : _titleController.text,
-      ownerName: _ownerNameController.text.isEmpty
-          ? null
-          : _ownerNameController.text,
-      ownerPhone: _ownerPhoneController.text.isEmpty
-          ? null
-          : _ownerPhoneController.text,
-      financialDetails: financialDetails.toJsonString(),
+      neighborhood: _titleController.text.isEmpty ? null : _titleController.text,
+      owner: ownerPhone.isNotEmpty
+          ? OwnerContact(
+              name: ownerName.isEmpty ? null : ownerName,
+              phone: ownerPhone,
+            )
+          : null,
+      clearOwner: ownerPhone.isEmpty,
+      financials: FinancialDetails(
+        rentMonthly: int.tryParse(_rentController.text),
+        deposit: int.tryParse(_depositController.text),
+        maintenance: int.tryParse(_maintenanceController.text),
+        miscellaneous: int.tryParse(_miscController.text),
+      ),
       notes: _notesController.text.isEmpty ? null : _notesController.text,
     );
 

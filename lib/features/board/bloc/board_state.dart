@@ -1,11 +1,10 @@
 import 'package:equatable/equatable.dart';
 import '../../../core/entities/property.dart';
-import '../../../core/enums/property_status.dart';
+import '../../../core/enums/kanban_status.dart';
 import '../../../core/errors/failures.dart';
 
-/// Represents the state of the board
 class BoardState extends Equatable {
-  final Map<PropertyStatus, List<Property>> columns;
+  final Map<KanbanStatus, List<Property>> columns;
   final bool isLoading;
   final bool isInitialized;
   final Failure? failure;
@@ -19,16 +18,14 @@ class BoardState extends Equatable {
     this.successMessage,
   });
 
-  /// Initial state with empty columns and loading true
   factory BoardState.initial() {
     return BoardState(
-      columns: {for (var status in PropertyStatus.values) status: []},
+      columns: {for (var status in KanbanStatus.values) status: []},
       isLoading: true,
       isInitialized: false,
     );
   }
 
-  /// Loading state while fetching data
   BoardState toLoading() {
     return BoardState(
       columns: columns,
@@ -37,9 +34,8 @@ class BoardState extends Equatable {
     );
   }
 
-  /// Success state with loaded data
   BoardState toSuccess({
-    required Map<PropertyStatus, List<Property>> columns,
+    required Map<KanbanStatus, List<Property>> columns,
     String? successMessage,
   }) {
     return BoardState(
@@ -50,7 +46,6 @@ class BoardState extends Equatable {
     );
   }
 
-  /// Error state with failure
   BoardState toError(Failure failure) {
     return BoardState(
       columns: columns,
@@ -60,7 +55,6 @@ class BoardState extends Equatable {
     );
   }
 
-  /// Clear any temporary messages
   BoardState clearMessages() {
     return BoardState(
       columns: columns,
@@ -69,19 +63,16 @@ class BoardState extends Equatable {
     );
   }
 
-  /// Check if the board has any properties
   bool get hasProperties => columns.values.any((list) => list.isNotEmpty);
-
-  /// Get total count of properties
   int get totalCount =>
       columns.values.fold(0, (sum, list) => sum + list.length);
 
   @override
   List<Object?> get props => [
-    columns,
-    isLoading,
-    isInitialized,
-    failure,
-    successMessage,
-  ];
+        columns,
+        isLoading,
+        isInitialized,
+        failure,
+        successMessage,
+      ];
 }

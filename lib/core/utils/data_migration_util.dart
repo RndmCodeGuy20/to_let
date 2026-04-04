@@ -93,6 +93,7 @@ class DataMigrationUtil {
       }
 
       // Create maps for easier comparison
+      // ignore: unused_local_variable
       final sourceMap = {for (var p in sourceProperties) p.id: p};
       final destMap = {for (var p in destProperties) p.id: p};
 
@@ -109,8 +110,8 @@ class DataMigrationUtil {
 
         // Basic field comparison
         if (sourceProperty.status != destProperty.status ||
-            sourceProperty.title != destProperty.title ||
-            sourceProperty.address != destProperty.address) {
+            sourceProperty.neighborhood != destProperty.neighborhood ||
+            sourceProperty.resolvedAddress != destProperty.resolvedAddress) {
           AppLogger.warning(
             '[DataMigration] Property data mismatch: ${sourceProperty.id}',
           );
@@ -166,7 +167,7 @@ class DataMigrationUtil {
       int successCount = 0;
       int failureCount = 0;
 
-      for (final json in backup) {
+      for (final json in backup) { // ignore: unused_local_variable
         try {
           // Import PropertyModel here if needed
           // final property = PropertyModel.fromJson(json);

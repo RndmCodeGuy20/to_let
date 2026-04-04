@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../design_system/material/theme_context.dart';
 import '../../../core/entities/property.dart';
-import '../../../core/enums/property_status.dart';
+import '../../../core/enums/kanban_status.dart';
 import '../bloc/board_bloc.dart';
 import '../bloc/board_event.dart';
 import '../utils/status_helpers.dart';
 import 'property_card.dart';
 
-/// A single column in the kanban board representing a property status
 class KanbanColumn extends StatefulWidget {
-  final PropertyStatus status;
+  final KanbanStatus status;
   final List<Property> properties;
 
   const KanbanColumn({
@@ -40,9 +39,9 @@ class _KanbanColumnState extends State<KanbanColumn> {
       },
       onAcceptWithDetails: (details) {
         setState(() => _isDragOver = false);
-        context.read<BoardBloc>().add(
-          PropertyMoved(details.data.id, widget.status),
-        );
+        context
+            .read<BoardBloc>()
+            .add(PropertyMoved(details.data.id, widget.status));
       },
       builder: (context, candidateData, rejectedData) {
         return AnimatedContainer(
@@ -51,7 +50,7 @@ class _KanbanColumnState extends State<KanbanColumn> {
           margin: const EdgeInsets.only(right: 16),
           decoration: BoxDecoration(
             color: _isDragOver
-                ? color.withOpacity(0.05)
+                ? color.withValues(alpha: 0.05)
                 : context.tokens.surface.base,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
@@ -60,7 +59,8 @@ class _KanbanColumnState extends State<KanbanColumn> {
             ),
             boxShadow: [
               BoxShadow(
-                color: context.tokens.surface.inverse.withOpacity(0.04),
+                color:
+                    context.tokens.surface.inverse.withValues(alpha: 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, 2),
               ),
@@ -81,9 +81,8 @@ class _KanbanColumnState extends State<KanbanColumn> {
   Widget _buildColumnHeader(Color color) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        // color: color.withOpacity(0.08),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: Row(
         children: [
@@ -95,7 +94,7 @@ class _KanbanColumnState extends State<KanbanColumn> {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: color.withOpacity(0.4),
+                  color: color.withValues(alpha: 0.4),
                   blurRadius: 8,
                   spreadRadius: 1,
                 ),
@@ -117,12 +116,11 @@ class _KanbanColumnState extends State<KanbanColumn> {
           ),
           AnimatedContainer(
             duration: const Duration(milliseconds: 300),
-            // padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             height: 24,
             width: 24,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
+              color: color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
@@ -147,7 +145,8 @@ class _KanbanColumnState extends State<KanbanColumn> {
           padding: const EdgeInsets.all(24),
           child: Text(
             'No properties',
-            style: TextStyle(color: context.tokens.text.tertiary, fontSize: 14),
+            style:
+                TextStyle(color: context.tokens.text.tertiary, fontSize: 14),
           ),
         ),
       );

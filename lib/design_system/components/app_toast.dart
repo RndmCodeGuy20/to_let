@@ -90,7 +90,7 @@ class AppToast {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(icon, color: Colors.white, size: 20),
@@ -111,7 +111,7 @@ class AppToast {
             ),
           ],
         ),
-        backgroundColor: backgroundColor.withOpacity(0.95),
+        backgroundColor: backgroundColor.withValues(alpha: 0.95),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.only(bottom: 16, left: 16, right: 16),

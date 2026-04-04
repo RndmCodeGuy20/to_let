@@ -74,12 +74,12 @@ class FloatingBottomBar extends StatelessWidget {
         border: Border.all(color: context.tokens.border.subtle, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: context.tokens.surface.inverse.withOpacity(0.08),
+            color: context.tokens.surface.inverse.withValues(alpha: 0.08),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),
           BoxShadow(
-            color: context.tokens.surface.inverse.withOpacity(0.04),
+            color: context.tokens.surface.inverse.withValues(alpha: 0.04),
             blurRadius: 40,
             offset: const Offset(0, 8),
           ),
@@ -99,7 +99,7 @@ class FloatingBottomBar extends StatelessWidget {
     final backgroundColor = isPrimary
         ? context.tokens.text.brand
         : isActive
-        ? context.tokens.text.brand.withOpacity(0.1)
+        ? context.tokens.text.brand.withValues(alpha: 0.1)
         : Colors.transparent;
 
     final iconColor = isPrimary

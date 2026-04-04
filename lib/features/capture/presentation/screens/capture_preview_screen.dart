@@ -4,11 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:to_let/design_system/material/theme_context.dart';
 import '../../../../design_system/app_theme.dart';
-import '../../../../design_system/components/app_toast.dart';
 import '../../../../core/repositories/property_repository.dart';
 import '../../../../core/entities/property.dart';
-import '../../../../core/enums/property_status.dart';
-import '../../../board/widgets/property_detail/financial_details_model.dart';
+import '../../../../core/enums/kanban_status.dart';
+import '../../../../core/enums/property_source.dart';
+import '../../../../core/enums/property_type.dart';
 import '../bloc/capture_bloc.dart';
 import '../bloc/capture_state.dart';
 import '../bloc/capture_event.dart';
@@ -550,37 +550,32 @@ class _CapturePreviewScreenState extends State<CapturePreviewScreen> {
     }
 
     try {
-      // Create financial details object and convert to JSON string
-      final financialDetails = FinancialDetails(
-        rent: double.tryParse(_rentController.text) ?? 0,
-        deposit: 0,
-        maintenance: 0,
-        miscellaneous: 0,
-      );
+      final ownerPhone = _ownerPhoneController.text.trim();
+      final ownerName = _ownerNameController.text.trim();
+      final rentVal = int.tryParse(_rentController.text.trim());
 
       // Create property entity with additional photos
       final property = Property(
         id: const Uuid().v4(),
-        createdAt: DateTime.now(),
-        status: PropertyStatus.lead,
-        primaryImagePath: imagePath,
-        additionalPhotos: _additionalPhotoPaths.isNotEmpty
-            ? _additionalPhotoPaths
-            : null,
-        title: _titleController.text.isEmpty ? null : _titleController.text,
-        address: _addressController.text.isEmpty
+        capturedAt: DateTime.now(),
+        status: KanbanStatus.lead,
+        type: PropertyType.unknown,
+        source: PropertySource.unknown,
+        latitude: 0.0,
+        longitude: 0.0,
+        photoUris: [imagePath, ..._additionalPhotoPaths],
+        resolvedAddress: _addressController.text.isEmpty
             ? null
             : _addressController.text,
-        ownerName: _ownerNameController.text.isEmpty
-            ? null
-            : _ownerNameController.text,
-        ownerPhone: _ownerPhoneController.text.isEmpty
-            ? null
-            : _ownerPhoneController.text,
-        rent: _rentController.text.isEmpty
-            ? null
-            : double.tryParse(_rentController.text),
-        financialDetails: financialDetails.toJsonString(),
+        owner: ownerPhone.isNotEmpty
+            ? OwnerContact(
+                name: ownerName.isEmpty ? null : ownerName,
+                phone: ownerPhone,
+              )
+            : null,
+        financials: FinancialDetails(rentMonthly: rentVal),
+        amenities: const PropertyAmenities(),
+        confidence: const ExtractionConfidence(),
         notes: _notesController.text.isEmpty ? null : _notesController.text,
       );
 
@@ -594,14 +589,10 @@ class _CapturePreviewScreenState extends State<CapturePreviewScreen> {
         );
       }
 
-      // Reset capture state
-      context.read<CaptureBloc>().add(CaptureReset());
-
-      // Show success message
+      // Reset capture state and navigate — guard with mounted check
       if (context.mounted) {
+        context.read<CaptureBloc>().add(CaptureReset());
         AppToast.success(context, message: 'Property added successfully!');
-
-        // Navigate back to board
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
     } catch (e) {

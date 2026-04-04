@@ -1,35 +1,36 @@
 import 'package:flutter/material.dart';
-import '../../../design_system/app_theme.dart';
-import '../../../core/enums/property_status.dart';
+import '../../../core/enums/kanban_status.dart';
 
-/// Get the color associated with a property status
-Color getStatusColor(PropertyStatus status, BuildContext context) {
+Color getStatusColor(KanbanStatus status, BuildContext context) {
   switch (status) {
-    case PropertyStatus.lead:
-      return DesignSystem.primary.shade500;
-    case PropertyStatus.called:
-      return DesignSystem.warning.shade500;
-    case PropertyStatus.followUp:
+    case KanbanStatus.lead:
+      return const Color(0xFF6366F1); // Indigo
+    case KanbanStatus.contacted:
+      return const Color(0xFFF59E0B); // Amber
+    case KanbanStatus.visited:
       return const Color(0xFF8B5CF6); // Purple
-    case PropertyStatus.shortlisted:
-      return DesignSystem.success.shade500;
-    case PropertyStatus.dropped:
-      return DesignSystem.error.shade500;
+    case KanbanStatus.shortlisted:
+      return const Color(0xFF10B981); // Emerald
+    case KanbanStatus.rejected:
+      return const Color(0xFFEF4444); // Red
+    case KanbanStatus.followUp:
+      return const Color(0xFF3B82F6); // Blue
   }
 }
 
-/// Get the display label for a property status
-String getStatusLabel(PropertyStatus status) {
+String getStatusLabel(KanbanStatus status) {
   switch (status) {
-    case PropertyStatus.lead:
+    case KanbanStatus.lead:
       return 'Lead';
-    case PropertyStatus.called:
-      return 'Called';
-    case PropertyStatus.followUp:
-      return 'Follow Up';
-    case PropertyStatus.shortlisted:
+    case KanbanStatus.contacted:
+      return 'Contacted';
+    case KanbanStatus.visited:
+      return 'Visited';
+    case KanbanStatus.shortlisted:
       return 'Shortlisted';
-    case PropertyStatus.dropped:
-      return 'Dropped';
+    case KanbanStatus.rejected:
+      return 'Rejected';
+    case KanbanStatus.followUp:
+      return 'Follow Up';
   }
 }

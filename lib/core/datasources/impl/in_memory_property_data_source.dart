@@ -1,10 +1,12 @@
 import 'dart:async';
-import '../../models/property_model.dart';
-import '../../enums/property_status.dart';
-import '../../utils/app_logger.dart';
+import 'package:to_let/core/enums/kanban_status.dart';
+import 'package:to_let/core/enums/property_source.dart';
+import 'package:to_let/core/enums/property_type.dart';
+import 'package:to_let/core/models/property_model.dart';
+import 'package:to_let/core/utils/app_logger.dart';
 import '../property_data_source.dart';
 
-/// In-memory implementation of PropertyDataSource for development/testing
+/// In-memory implementation of PropertyDataSource for development/testing.
 class InMemoryPropertyDataSource implements PropertyDataSource {
   final _controller = StreamController<List<PropertyModel>>.broadcast(
     sync: true,
@@ -24,179 +26,187 @@ class InMemoryPropertyDataSource implements PropertyDataSource {
     _storage.addAll([
       PropertyModel(
         id: '1',
-        createdAt: now.subtract(const Duration(days: 5)),
-        status: PropertyStatus.lead,
-        title: '2 BHK in Koramangala',
-        address: 'Koramangala 4th Block, Bangalore',
+        capturedAt: now.subtract(const Duration(days: 5)),
+        status: KanbanStatus.lead,
+        neighborhood: 'Koramangala',
+        resolvedAddress: 'Koramangala 4th Block, Bangalore',
+        latitude: 12.9352,
+        longitude: 77.6245,
+        type: PropertyType.bhk2,
+        source: PropertySource.owner,
         ownerName: 'Rajesh Kumar',
         ownerPhone: '+91 98765 43210',
-        rent: 25000.0,
+        rentMonthly: 25000,
         notes: 'Near forum mall, good connectivity',
       ),
       PropertyModel(
         id: '2',
-        createdAt: now.subtract(const Duration(days: 3)),
-        status: PropertyStatus.called,
-        title: '3 BHK in Indiranagar',
-        address: 'Indiranagar 12th Main, Bangalore',
+        capturedAt: now.subtract(const Duration(days: 3)),
+        status: KanbanStatus.contacted,
+        neighborhood: 'Indiranagar',
+        resolvedAddress: 'Indiranagar 12th Main, Bangalore',
+        latitude: 12.9784,
+        longitude: 77.6408,
+        type: PropertyType.bhk3,
+        source: PropertySource.broker,
         ownerName: 'Priya Sharma',
         ownerPhone: '+91 98765 43211',
-        rent: 35000.0,
+        rentMonthly: 35000,
         notes: 'Spacious, well maintained',
       ),
       PropertyModel(
         id: '3',
-        createdAt: now.subtract(const Duration(days: 2)),
-        status: PropertyStatus.followUp,
-        title: '1 BHK in HSR Layout',
-        address: 'HSR Layout Sector 2, Bangalore',
+        capturedAt: now.subtract(const Duration(days: 2)),
+        status: KanbanStatus.followUp,
+        neighborhood: 'HSR Layout',
+        resolvedAddress: 'HSR Layout Sector 2, Bangalore',
+        latitude: 12.9082,
+        longitude: 77.6476,
+        type: PropertyType.bhk1,
+        source: PropertySource.owner,
         ownerName: 'Amit Patel',
         ownerPhone: '+91 98765 43212',
-        rent: 18000.0,
+        rentMonthly: 18000,
         notes: 'Bachelor friendly',
       ),
       PropertyModel(
         id: '4',
-        createdAt: now.subtract(const Duration(days: 1)),
-        status: PropertyStatus.shortlisted,
-        title: '2 BHK in Whitefield',
-        address: 'Whitefield Main Road, Bangalore',
+        capturedAt: now.subtract(const Duration(days: 1)),
+        status: KanbanStatus.shortlisted,
+        neighborhood: 'Whitefield',
+        resolvedAddress: 'Whitefield Main Road, Bangalore',
+        latitude: 12.9698,
+        longitude: 77.7499,
+        type: PropertyType.bhk2,
+        source: PropertySource.broker,
         ownerName: 'Suresh Reddy',
         ownerPhone: '+91 98765 43213',
-        rent: 22000.0,
+        rentMonthly: 22000,
         notes: 'Near IT parks, parking available',
       ),
     ]);
-    // Don't emit here - wait for subscription
   }
 
   void _emitUpdate() {
     if (!_isDisposed) {
-      final snapshot = List<PropertyModel>.from(_storage);
-      AppLogger.debug('Emitting ${snapshot.length} properties to stream');
-      _controller.add(snapshot);
+      _controller.add(List<PropertyModel>.from(_storage));
     }
   }
 
   @override
   Stream<List<PropertyModel>> watchAll() {
-    AppLogger.info('watchAll() called - creating stream with initial data');
-
-    // Return a stream that immediately emits current data, then listens to updates
     return Stream<List<PropertyModel>>.multi((controller) {
-      // Emit initial data immediately
-      final initialData = List<PropertyModel>.from(_storage);
-      AppLogger.info('Emitting initial data: ${initialData.length} properties');
-      controller.add(initialData);
+      controller.add(List<PropertyModel>.from(_storage));
 
-      // Then listen to future updates
-      final subscription = _controller.stream.listen((data) {
-        AppLogger.debug('Forwarding update: ${data.length} properties');
-        controller.add(data);
-      }, onError: controller.addError);
+      final subscription = _controller.stream.listen(
+        controller.add,
+        onError: controller.addError,
+      );
 
-      controller.onCancel = () {
-        AppLogger.debug('Stream cancelled');
-        subscription.cancel();
-      };
+      controller.onCancel = () => subscription.cancel();
     });
   }
 
   @override
+  Stream<List<PropertyModel>> watchByStatus(KanbanStatus status) {
+    return watchAll().map(
+      (list) => list.where((p) => p.status == status).toList(),
+    );
+  }
+
+  @override
   Future<List<PropertyModel>> getAll() async {
-    AppLogger.info('getAll() called, returning ${_storage.length} properties');
     return List.from(_storage);
   }
 
   @override
   Future<PropertyModel?> getById(String id) async {
-    AppLogger.info('getById() called for id: $id');
     try {
       return _storage.firstWhere((p) => p.id == id);
     } catch (e) {
-      AppLogger.warning('Property not found with id: $id');
       return null;
     }
   }
 
   @override
-  Future<PropertyModel> create(PropertyModel property) async {
-    AppLogger.info('create() called for property: ${property.id}');
-
-    // Check for duplicate ID
-    if (_storage.any((p) => p.id == property.id)) {
-      throw Exception('Property with id ${property.id} already exists');
+  Future<void> create(PropertyModel model) async {
+    if (_storage.any((p) => p.id == model.id)) {
+      throw Exception('Property with id ${model.id} already exists');
     }
-
-    _storage.add(property);
+    _storage.add(model);
     _emitUpdate();
-
-    AppLogger.info('Property created successfully: ${property.id}');
-    return property;
   }
 
   @override
-  Future<PropertyModel> update(PropertyModel property) async {
-    AppLogger.info('update() called for property: ${property.id}');
-
-    final index = _storage.indexWhere((p) => p.id == property.id);
-    if (index == -1) {
-      throw Exception('Property not found: ${property.id}');
-    }
-
-    final updated = property.copyWith(updatedAt: DateTime.now());
-    _storage[index] = updated;
+  Future<void> update(PropertyModel model) async {
+    final index = _storage.indexWhere((p) => p.id == model.id);
+    if (index == -1) throw Exception('Property not found: ${model.id}');
+    _storage[index] = model;
     _emitUpdate();
-
-    AppLogger.info('Property updated successfully: ${property.id}');
-    return updated;
   }
 
   @override
-  Future<PropertyModel> updateStatus(String id, PropertyStatus status) async {
-    AppLogger.info('updateStatus() called for id: $id, newStatus: $status');
-
+  Future<void> updateStatus(String id, KanbanStatus status) async {
     final index = _storage.indexWhere((p) => p.id == id);
-    if (index == -1) {
-      throw Exception('Property not found: $id');
-    }
+    if (index == -1) throw Exception('Property not found: $id');
 
-    final updated = _storage[index].copyWith(
+    final old = _storage[index];
+    _storage[index] = PropertyModel(
+      id: old.id,
+      brokerId: old.brokerId,
+      latitude: old.latitude,
+      longitude: old.longitude,
+      resolvedAddress: old.resolvedAddress,
+      neighborhood: old.neighborhood,
+      type: old.type,
+      source: old.source,
+      photoUris: old.photoUris,
+      ownerName: old.ownerName,
+      ownerPhone: old.ownerPhone,
+      rentMonthly: old.rentMonthly,
+      deposit: old.deposit,
+      maintenance: old.maintenance,
+      miscellaneous: old.miscellaneous,
+      hasParking: old.hasParking,
+      hasPowerBackup: old.hasPowerBackup,
+      hasCctv: old.hasCctv,
+      isPetFriendly: old.isPetFriendly,
+      facing: old.facing,
+      furnishing: old.furnishing,
+      balconies: old.balconies,
       status: status,
-      updatedAt: DateTime.now(),
+      floorNumber: old.floorNumber,
+      addressResolved: old.addressResolved,
+      phoneExtracted: old.phoneExtracted,
+      rentExtracted: old.rentExtracted,
+      capturedAt: old.capturedAt,
+      lastContactedAt: old.lastContactedAt,
+      notes: old.notes,
+      distanceKm: old.distanceKm,
     );
-    _storage[index] = updated;
     _emitUpdate();
-
-    AppLogger.info('Property status updated: $id -> ${status.name}');
-    return updated;
   }
 
   @override
   Future<void> delete(String id) async {
-    AppLogger.info('delete() called for id: $id');
-
     final initialLength = _storage.length;
     _storage.removeWhere((p) => p.id == id);
-
     if (_storage.length == initialLength) {
       throw Exception('Property not found: $id');
     }
-
     _emitUpdate();
-    AppLogger.info('Property deleted: $id');
   }
 
   @override
   Future<void> clear() async {
-    AppLogger.info('clear() called');
     _storage.clear();
     _emitUpdate();
   }
 
-  void dispose() {
+  @override
+  Future<void> dispose() async {
     AppLogger.info('Disposing InMemoryPropertyDataSource');
     _isDisposed = true;
-    _controller.close();
+    await _controller.close();
   }
 }
